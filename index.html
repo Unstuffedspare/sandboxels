@@ -53,6 +53,12 @@
 		saveVersion = 7;
 		standalone = false;
 		standaloneType = null;
+		// Detect Electron environment
+		if (window.electronAPI && window.electronAPI.isElectron) {
+			standalone = true;
+			standaloneType = "electron";
+			document.documentElement.classList.add("standalone");
+		}
 	</script>
 	<style>
 		.setting-span {
@@ -21507,6 +21513,15 @@ if (document.referrer && document.referrer.indexOf("r74n.") === -1) {
 			document.getElementById("setting-pixelsize-4").value = "5w";
 		}
 	}
+</script>
+
+<!-- Electron native bridge (only loads in Electron) -->
+<script>
+if (window.electronAPI && window.electronAPI.isElectron) {
+	var electronBridge = document.createElement('script');
+	electronBridge.src = 'electron/renderer-bridge.js';
+	document.body.appendChild(electronBridge);
+}
 </script>
 
 <!-- Global site tag (gtag.js) - Google Analytics -->
