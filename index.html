@@ -53,6 +53,12 @@
 		saveVersion = 7;
 		standalone = false;
 		standaloneType = null;
+		// Detect Electron environment
+		if (window.electronAPI && window.electronAPI.isElectron) {
+			standalone = true;
+			standaloneType = "electron";
+			document.documentElement.classList.add("standalone");
+		}
 	</script>
 	<style>
 		.setting-span {
