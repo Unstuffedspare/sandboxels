@@ -21515,6 +21515,15 @@ if (document.referrer && document.referrer.indexOf("r74n.") === -1) {
 	}
 </script>
 
+<!-- Electron native bridge (only loads in Electron) -->
+<script>
+if (window.electronAPI && window.electronAPI.isElectron) {
+	var electronBridge = document.createElement('script');
+	electronBridge.src = 'electron/renderer-bridge.js';
+	document.body.appendChild(electronBridge);
+}
+</script>
+
 <!-- Global site tag (gtag.js) - Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=UA-93720349-9"></script>
 <script>
