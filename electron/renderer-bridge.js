@@ -17,6 +17,121 @@
     setTimeout(initElectronBridge, 100);
   });
 
+  // --- Custom Title Bar for Linux ---
+  if (api.platform === 'linux') {
+    injectCustomTitleBar();
+  }
+
+  async function injectCustomTitleBar() {
+    var isMaximized = await api.windowIsMaximized();
+
+    // SVG icons for window controls
+    var minimizeIcon = '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1" fill="currentColor"/></svg>';
+    var maximizeIcon = '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" stroke="currentColor" stroke-width="1" fill="none"/></svg>';
+    var restoreIcon = '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="3.5" y="1" width="7.5" height="7.5" stroke="currentColor" stroke-width="1" fill="none"/><rect x="1" y="3.5" width="7.5" height="7.5" stroke="currentColor" stroke-width="1" fill="#1a1a2e"/></svg>';
+    var closeIcon = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2 L10 10 M10 2 L2 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+
+    // Create the title bar element
+    var titleBar = document.createElement('div');
+    titleBar.id = 'electron-title-bar';
+    titleBar.innerHTML =
+      '<div class="etb-drag-region">' +
+        '<span class="etb-title">Sandboxels</span>' +
+      '</div>' +
+      '<div class="etb-controls">' +
+        '<button class="etb-btn etb-minimize" title="Minimize">' + minimizeIcon + '</button>' +
+        '<button class="etb-btn etb-maximize" title="Maximize">' + (isMaximized ? restoreIcon : maximizeIcon) + '</button>' +
+        '<button class="etb-btn etb-close" title="Close">' + closeIcon + '</button>' +
+      '</div>';
+
+    // Inject styles
+    var style = document.createElement('style');
+    style.textContent =
+      '#electron-title-bar {' +
+        'display: flex;' +
+        'align-items: center;' +
+        'justify-content: space-between;' +
+        'height: 32px;' +
+        'background: #0f0f17;' +
+        'color: #c0c0c8;' +
+        'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;' +
+        'font-size: 12px;' +
+        'position: fixed;' +
+        'top: 0;' +
+        'left: 0;' +
+        'right: 0;' +
+        'z-index: 99999;' +
+        '-webkit-app-region: drag;' +
+        'user-select: none;' +
+      '}' +
+      '#electron-title-bar .etb-drag-region {' +
+        'flex: 1;' +
+        'padding-left: 10px;' +
+        'overflow: hidden;' +
+        'white-space: nowrap;' +
+        'text-overflow: ellipsis;' +
+      '}' +
+      '#electron-title-bar .etb-title {' +
+        'opacity: 0.7;' +
+      '}' +
+      '#electron-title-bar .etb-controls {' +
+        'display: flex;' +
+        '-webkit-app-region: no-drag;' +
+      '}' +
+      '#electron-title-bar .etb-btn {' +
+        'width: 46px;' +
+        'height: 32px;' +
+        'border: none;' +
+        'background: transparent;' +
+        'color: #c0c0c8;' +
+        'display: flex;' +
+        'align-items: center;' +
+        'justify-content: center;' +
+        'cursor: pointer;' +
+        'outline: none;' +
+        '-webkit-app-region: no-drag;' +
+      '}' +
+      '#electron-title-bar .etb-btn:hover {' +
+        'background: rgba(255,255,255,0.1);' +
+      '}' +
+      '#electron-title-bar .etb-close:hover {' +
+        'background: #e81123;' +
+        'color: #fff;' +
+      '}' +
+      'body.electron-linux-titlebar {' +
+        'padding-top: 32px !important;' +
+      '}';
+
+    document.head.appendChild(style);
+    document.body.insertBefore(titleBar, document.body.firstChild);
+    document.body.classList.add('electron-linux-titlebar');
+
+    // Wire up controls
+    titleBar.querySelector('.etb-minimize').addEventListener('click', function () {
+      api.windowMinimize();
+    });
+    titleBar.querySelector('.etb-maximize').addEventListener('click', function () {
+      api.windowMaximize();
+    });
+    titleBar.querySelector('.etb-close').addEventListener('click', function () {
+      api.windowClose();
+    });
+
+    // Update maximize/restore button on state change
+    api.onWindowMaximizedChange(function (maximized) {
+      var btn = titleBar.querySelector('.etb-maximize');
+      btn.innerHTML = maximized ? restoreIcon : maximizeIcon;
+      btn.title = maximized ? 'Restore' : 'Maximize';
+    });
+
+    // Update title text when the window title changes
+    var titleSpan = titleBar.querySelector('.etb-title');
+    var observer = new MutationObserver(function () {
+      titleSpan.textContent = document.title || 'Sandboxels';
+    });
+    observer.observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
+  }
+
   function initElectronBridge() {
     // --- Override Save-to-File ---
     // The game's confirmSave() calls the file-save path when savingState.slot is null.

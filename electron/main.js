@@ -1,4 +1,5 @@
 const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const isLinux = process.platform === 'linux';
 const path = require('path');
 const fs = require('fs');
 
@@ -53,6 +54,8 @@ function createWindow() {
     },
     show: false,
     autoHideMenuBar: false,
+    // On Linux, remove the native title bar to avoid GTK theme mismatch
+    ...(isLinux ? { frame: false } : {}),
   };
 
   // Restore position if it was saved
@@ -72,6 +75,14 @@ function createWindow() {
   }
 
   mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
+
+  // Forward maximize/unmaximize events so the custom title bar can update
+  mainWindow.on('maximize', () => {
+    mainWindow.webContents.send('window-maximized-change', true);
+  });
+  mainWindow.on('unmaximize', () => {
+    mainWindow.webContents.send('window-maximized-change', false);
+  });
 
   // Show window when ready to avoid visual flash
   mainWindow.once('ready-to-show', () => {
@@ -198,6 +209,29 @@ ipcMain.handle('load-mod-file', async () => {
 // Get the user data path (for portable saves directory)
 ipcMain.handle('get-user-data-path', () => {
   return app.getPath('userData');
+});
+
+// --- Custom title bar window controls (Linux) ---
+ipcMain.on('window-minimize', () => {
+  if (mainWindow) mainWindow.minimize();
+});
+
+ipcMain.on('window-maximize', () => {
+  if (mainWindow) {
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+    } else {
+      mainWindow.maximize();
+    }
+  }
+});
+
+ipcMain.on('window-close', () => {
+  if (mainWindow) mainWindow.close();
+});
+
+ipcMain.handle('window-is-maximized', () => {
+  return mainWindow ? mainWindow.isMaximized() : false;
 });
 
 // Toggle fullscreen

@@ -28,6 +28,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getUserDataPath: () =>
     ipcRenderer.invoke('get-user-data-path'),
 
+  // --- Custom title bar controls (Linux) ---
+  windowMinimize: () =>
+    ipcRenderer.send('window-minimize'),
+
+  windowMaximize: () =>
+    ipcRenderer.send('window-maximize'),
+
+  windowClose: () =>
+    ipcRenderer.send('window-close'),
+
+  windowIsMaximized: () =>
+    ipcRenderer.invoke('window-is-maximized'),
+
+  onWindowMaximizedChange: (callback) =>
+    ipcRenderer.on('window-maximized-change', (event, isMaximized) => callback(isMaximized)),
+
   // --- Menu event listeners (main process -> renderer) ---
   onMenuSaveFile: (callback) =>
     ipcRenderer.on('menu-save-file', () => callback()),
